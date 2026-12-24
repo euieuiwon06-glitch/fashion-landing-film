@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fashion Landing Film</title>
+<meta name="description" content="패션 웹사이트 첫 화면용 랜딩 영상 (13초)">
+<meta name="theme-color" content="#0d0b0a">
+<meta property="og:image" content="https://euieuiwon06-glitch.github.io/fashion-landing-film/poster.jpg">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: #0d0b0a; font-family: -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; }
+  #stage { position: fixed; inset: 0; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+
+  /* 조절 바 */
+  #bar {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 18px 12px 6px;
+    background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.35) 60%, rgba(0,0,0,0));
+    color: #fff; transition: opacity .35s;
+  }
+  body.idle #bar { opacity: 0; }
+  body.idle { cursor: none; }
+
+  #seek { position: relative; height: 12px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+  #track { position: relative; width: 100%; height: 4px; background: rgba(255,255,255,.25); border-radius: 2px; transform: scaleY(.75); transition: transform .15s; }
+  #seek:hover #track, #seek.drag #track { transform: scaleY(1); }
+  #buffered { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(255,255,255,.4); border-radius: 2px; }
+  #played { position: absolute; inset: 0 auto 0 0; width: 0; background: #f2f2f2; border-radius: 2px; }
+  #knob {
+    position: absolute; top: 50%; left: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+    border-radius: 50%; background: #fff; transform: scale(0); transition: transform .15s;
+  }
+  #seek:hover #knob, #seek.drag #knob { transform: scale(1); }
+  #tip {
+    position: absolute; bottom: 16px; transform: translateX(-50%);
+    padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.75);
+    font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity .15s;
+  }
+  #seek:hover #tip, #seek.drag #tip { opacity: 1; }
+
+  #row { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
+  .btn {
+    width: 32px; height: 32px; display: grid; place-items: center;
+    border: 0; padding: 0; background: none; color: #fff; cursor: pointer; border-radius: 8px;
+  }
+  .btn:hover { background: rgba(255,255,255,.12); }
+  .btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  .btn svg { width: 19px; height: 19px; fill: currentColor; }
+
+  #time { font-size: 12px; font-variant-numeric: tabular-nums; margin-left: 8px; white-space: nowrap; }
+  #time .dim { opacity: .75; }
+  .spacer { flex: 1; }
+
+  /* 반복 스위치 */
+  #loop { display: flex; align-items: center; gap: 6px; font-size: 11px; opacity: .9; padding: 0 6px; height: 32px; width: auto; flex: none; }
+  #loop .sw { flex: none; }
+  #row > * { flex-shrink: 0; }
+  #row > .spacer { flex: 1 1 0; min-width: 0; }
+  #loop .sw { width: 26px; height: 14px; border-radius: 7px; background: rgba(255,255,255,.3); position: relative; transition: background .2s; }
+  #loop .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  #loop[aria-pressed="true"] .sw { background: rgba(255,255,255,.75); }
+  #loop[aria-pressed="true"] .sw::after { background: #3a3a3a; }
+  #loop[aria-pressed="true"] .sw::after { transform: translateX(12px); }
+
+  @media (max-width: 480px) {
+    #bar { padding: 16px 8px 4px; }
+    .btn { width: 30px; height: 30px; }
+    #loop span.lbl { display: none; }
+    #row { gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="film" src="film.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+
+  <div id="bar">
+    <div id="seek" role="slider" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0" tabindex="0">
+      <div id="track"><div id="buffered"></div><div id="played"></div><div id="knob"></div></div>
+      <div id="tip">0:00</div>
+    </div>
+    <div id="row">
+      <button class="btn" id="play" type="button" aria-label="일시정지">
+        <svg viewBox="0 0 24 24" id="icPlay"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+        <svg viewBox="0 0 24 24" id="icPause" style="display:none"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>
+      </button>
+      <div id="time"><span id="cur">0:00</span> <span class="dim">/ <span id="dur">0:13</span></span></div>
+      <div class="spacer"></div>
+      <button class="btn" id="loop" type="button" aria-pressed="true" aria-label="반복 재생"><span class="sw"></span><span class="lbl">반복</span></button>
+      <button class="btn" id="fs" type="button" aria-label="전체화면">
+        <svg viewBox="0 0 24 24" id="icFs"><path d="M4 9V4h5v2H6v3zM15 4h5v5h-2V6h-3zM18 15h2v5h-5v-2h3zM4 15h2v3h3v2H4z"/></svg>
+        <svg viewBox="0 0 24 24" id="icFsx" style="display:none"><path d="M7 4h2v5H4V7h3zM15 4h2v3h3v2h-5zM15 15h5v2h-3v3h-2zM4 15h5v5H7v-3H4z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+  const v = document.getElementById('film');
+  const $ = id => document.getElementById(id);
+  const seek = $('seek'), played = $('played'), knob = $('knob'), buffered = $('buffered'), tip = $('tip');
+  const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  function renderPlay() {
+    $('icPlay').style.display = v.paused ? '' : 'none';
+    $('icPause').style.display = v.paused ? 'none' : '';
+    $('play').setAttribute('aria-label', v.paused ? '재생' : '일시정지');
+  }
+  function renderTime() {
+    const d = v.duration || 13.33, p = (v.currentTime / d) * 100;
+    played.style.width = p + '%'; knob.style.left = p + '%';
+    $('cur').textContent = fmt(v.currentTime); $('dur').textContent = fmt(d);
+    seek.setAttribute('aria-valuenow', Math.round(v.currentTime)); seek.setAttribute('aria-valuemax', Math.round(d));
+    if (v.buffered.length) buffered.style.width = (v.buffered.end(v.buffered.length - 1) / d) * 100 + '%';
+  }
+
+
+  // 소리 없는 영상 : 바로 자동재생
+  v.play().catch(() => {}).finally(renderPlay);
+
+  v.addEventListener('play', renderPlay); v.addEventListener('pause', renderPlay);
+  v.addEventListener('timeupdate', renderTime); v.addEventListener('loadedmetadata', renderTime); v.addEventListener('progress', renderTime);
+
+  const toggle = () => { v.paused ? v.play() : v.pause(); };
+  $('play').addEventListener('click', toggle);
+  v.addEventListener('click', toggle);
+
+
+  // 위치 이동 (클릭·드래그·터치)
+  const ratio = e => { const r = seek.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+  let dragging = false;
+  seek.addEventListener('pointerdown', e => { dragging = true; seek.classList.add('drag'); seek.setPointerCapture(e.pointerId); v.currentTime = ratio(e) * (v.duration || 13.33); });
+  seek.addEventListener('pointermove', e => {
+    const x = ratio(e); tip.style.left = x * 100 + '%'; tip.textContent = fmt(x * (v.duration || 13.33));
+    if (dragging) v.currentTime = x * (v.duration || 13.33);
+  });
+  const end = () => { dragging = false; seek.classList.remove('drag'); };
+  seek.addEventListener('pointerup', end); seek.addEventListener('pointercancel', end);
+  seek.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') v.currentTime = Math.min(v.duration, v.currentTime + 2);
+    if (e.key === 'ArrowLeft') v.currentTime = Math.max(0, v.currentTime - 2);
+  });
+
+  $('loop').addEventListener('click', () => { v.loop = !v.loop; $('loop').setAttribute('aria-pressed', String(v.loop)); });
+
+  const stage = document.getElementById('stage');
+  $('fs').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (stage.requestFullscreen) stage.requestFullscreen();
+    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    const f = !!document.fullscreenElement;
+    $('icFs').style.display = f ? 'none' : ''; $('icFsx').style.display = f ? '' : 'none';
+  });
+
+  // 키보드: 스페이스 재생/정지, F 전체화면
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.key === 'f' || e.key === 'F') $('fs').click();
+  });
+
+  // 가만히 있으면 조절 바 숨김 (정지 중엔 계속 보임)
+  let t;
+  function wake() {
+    document.body.classList.remove('idle'); clearTimeout(t);
+    t = setTimeout(() => { if (!v.paused && !dragging) document.body.classList.add('idle'); }, 2500);
+  }
+  ['mousemove', 'touchstart', 'keydown', 'pointerdown'].forEach(e => addEventListener(e, wake, { passive: true }));
+  v.addEventListener('pause', wake);
+  wake();
+</script>
+</body>
+</html>
